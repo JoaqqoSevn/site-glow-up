@@ -7,6 +7,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import niaLogo from "@/assets/nia-logo-light.png.asset.json";
+import joaquinPhoto from "@/assets/joaquin.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
