@@ -6,7 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import niaLogo from "@/assets/nia-logo-light.png.asset.json";
+
 import niaLogo128 from "@/assets/nia-logo-128.webp.asset.json";
 import niaLogo256 from "@/assets/nia-logo-256.webp.asset.json";
 import niaLogo512 from "@/assets/nia-logo-512.webp.asset.json";
@@ -85,42 +85,86 @@ function Nav() {
     ["Nosotros", "#nosotros"],
     ["FAQ", "#faq"],
   ];
+  const [open, setOpen] = useState(false);
   return (
-    <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-5">
-      <nav className="hairline flex w-full max-w-6xl items-center justify-between rounded-full bg-background/70 px-5 py-2.5 backdrop-blur-xl">
-        <a href="#top" className="flex items-center gap-2.5">
-          <img
-            src={niaLogo.url}
-            alt="NIA.cl"
-            className="h-8 w-8 object-contain"
-          />
-          <span className="font-display text-xl leading-none text-cream">
-            NIA
-          </span>
-          <span className="font-display -ml-1 text-xl leading-none text-rose italic">
-            .cl
-          </span>
-        </a>
-        <ul className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
-          {items.map(([label, href]) => (
-            <li key={href}>
-              <a
-                href={href}
-                className="transition-colors hover:text-cream"
-              >
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <a
-          href={WA}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-full bg-rose px-4 py-2 text-sm font-medium text-background transition-transform hover:scale-[1.02]"
-        >
-          Cotizar
-        </a>
+    <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-4 sm:pt-5">
+      <nav className="hairline w-full max-w-6xl rounded-3xl bg-background/70 backdrop-blur-xl sm:rounded-full">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:px-5">
+          <a href="#top" className="flex min-w-0 items-center gap-2">
+            <img
+              src={niaLogo128.url}
+              srcSet={`${niaLogo128.url} 128w, ${niaLogo256.url} 256w`}
+              sizes="32px"
+              alt="NIA.cl"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 object-contain"
+              decoding="async"
+              fetchPriority="high"
+            />
+            <span className="font-display truncate text-lg leading-none text-cream sm:text-xl">
+              NIA
+            </span>
+            <span className="font-display -ml-1 text-lg leading-none text-rose italic sm:text-xl">
+              .cl
+            </span>
+          </a>
+          <ul className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
+            {items.map(([label, href]) => (
+              <li key={href}>
+                <a
+                  href={href}
+                  className="transition-colors hover:text-cream"
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div className="flex items-center gap-2">
+            <a
+              href={WA}
+              target="_blank"
+              rel="noreferrer"
+              className="shrink-0 rounded-full bg-rose px-3.5 py-2 text-xs font-medium text-background transition-transform hover:scale-[1.02] sm:px-4 sm:text-sm"
+            >
+              Cotizar
+            </a>
+            <button
+              type="button"
+              aria-label={open ? "Cerrar menú" : "Abrir menú"}
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-border text-cream md:hidden"
+            >
+              <span className="relative block h-2.5 w-4">
+                <span
+                  className={`absolute left-0 top-0 h-px w-4 bg-cream transition-transform ${open ? "translate-y-[5px] rotate-45" : ""}`}
+                />
+                <span
+                  className={`absolute left-0 bottom-0 h-px w-4 bg-cream transition-transform ${open ? "-translate-y-[5px] -rotate-45" : ""}`}
+                />
+              </span>
+            </button>
+          </div>
+        </div>
+        {open && (
+          <div className="border-t border-border px-5 pb-4 pt-3 md:hidden">
+            <ul className="flex flex-col gap-1 text-sm">
+              {items.map(([label, href]) => (
+                <li key={href}>
+                  <a
+                    href={href}
+                    onClick={() => setOpen(false)}
+                    className="block rounded-xl px-3 py-2.5 text-muted-foreground transition-colors hover:bg-surface hover:text-cream"
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </nav>
     </header>
   );
@@ -136,9 +180,14 @@ function Hero() {
         <div className="absolute inset-0 rounded-full border border-rose/10" />
         <div className="animate-orbit relative h-[620px] w-[620px]">
           <img
-            src={niaLogo.url}
+            src={niaLogo512.url}
+            srcSet={`${niaLogo256.url} 256w, ${niaLogo512.url} 512w`}
+            sizes="620px"
             alt=""
             aria-hidden="true"
+            width={620}
+            height={620}
+            decoding="async"
             className="h-full w-full object-contain opacity-90 drop-shadow-[0_0_60px_oklch(0.82_0.055_30/0.35)]"
           />
         </div>
