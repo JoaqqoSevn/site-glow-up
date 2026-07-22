@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -7,6 +7,9 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import niaLogo from "@/assets/nia-logo-light.png.asset.json";
+import niaLogo128 from "@/assets/nia-logo-128.webp.asset.json";
+import niaLogo256 from "@/assets/nia-logo-256.webp.asset.json";
+import niaLogo512 from "@/assets/nia-logo-512.webp.asset.json";
 import joaquinPhoto from "@/assets/joaquin.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
@@ -27,9 +30,19 @@ export const Route = createFileRoute("/")({
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    links: [
+      {
+        rel: "preload",
+        as: "image",
+        href: niaLogo512.url,
+        type: "image/webp",
+        fetchpriority: "high",
+      } as never,
+    ],
   }),
   component: Index,
 });
+
 
 const WA =
   "https://wa.me/56945542404?text=Hola%20NIA.cl!%20Quiero%20cotizar";
