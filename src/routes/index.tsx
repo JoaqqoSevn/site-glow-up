@@ -6,6 +6,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import niaLogo from "@/assets/nia-logo-light.png.asset.json";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -73,11 +74,16 @@ function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-5">
       <nav className="hairline flex w-full max-w-6xl items-center justify-between rounded-full bg-background/70 px-5 py-2.5 backdrop-blur-xl">
-        <a href="#top" className="flex items-center gap-2">
+        <a href="#top" className="flex items-center gap-2.5">
+          <img
+            src={niaLogo.url}
+            alt="NIA.cl"
+            className="h-8 w-8 object-contain"
+          />
           <span className="font-display text-xl leading-none text-cream">
             NIA
           </span>
-          <span className="font-display text-xl leading-none text-rose italic">
+          <span className="font-display -ml-1 text-xl leading-none text-rose italic">
             .cl
           </span>
         </a>
@@ -111,12 +117,16 @@ function Nav() {
 function Hero() {
   return (
     <section id="top" className="bg-grain relative overflow-hidden pt-40 pb-28">
-      {/* orbital NIA mark */}
+      {/* orbital NIA mark — official logo */}
       <div className="pointer-events-none absolute right-[-8%] top-[8%] hidden h-[720px] w-[720px] items-center justify-center md:flex">
-        <div className="animate-orbit relative h-[520px] w-[520px]">
-          <div className="absolute inset-0 rounded-full border border-rose/15" />
-          <div className="absolute left-1/2 top-0 h-4 w-4 -translate-x-1/2 rounded-full bg-rose shadow-[0_0_40px_10px_oklch(0.82_0.055_30/0.4)]" />
-          <div className="absolute left-0 top-1/2 h-3 w-3 -translate-y-1/2 rounded-full bg-cream/70" />
+        <div className="absolute inset-0 rounded-full border border-rose/10" />
+        <div className="animate-orbit relative h-[620px] w-[620px]">
+          <img
+            src={niaLogo.url}
+            alt=""
+            aria-hidden="true"
+            className="h-full w-full object-contain opacity-90 drop-shadow-[0_0_60px_oklch(0.82_0.055_30/0.35)]"
+          />
         </div>
         <div className="font-display absolute select-none text-[22rem] leading-none text-cream/[0.03]">
           NIA
