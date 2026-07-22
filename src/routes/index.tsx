@@ -1039,9 +1039,58 @@ function WAFloat() {
   );
 }
 
+/* ---------- loading screen ---------- */
+
+function LoadingScreen() {
+  const [phase, setPhase] = useState<"visible" | "fading" | "gone">("visible");
+
+  useEffect(() => {
+    const start = () => {
+      const t = window.setTimeout(() => setPhase("fading"), 650);
+      return () => window.clearTimeout(t);
+    };
+    if (document.readyState === "complete") return start();
+    let cleanup: (() => void) | undefined;
+    const onLoad = () => {
+      cleanup = start();
+    };
+    window.addEventListener("load", onLoad, { once: true });
+    return () => {
+      window.removeEventListener("load", onLoad);
+      cleanup?.();
+    };
+  }, []);
+
+  if (phase === "gone") return null;
+  return (
+    <div
+      aria-hidden="true"
+      onAnimationEnd={() => setPhase("gone")}
+      className={`fixed inset-0 z-[100] grid place-items-center bg-background ${
+        phase === "fading" ? "animate-loader-out" : ""
+      }`}
+    >
+      <div className="flex flex-col items-center gap-5">
+        <img
+          src={niaLogo256.url}
+          alt="NIA.cl"
+          width={96}
+          height={96}
+          className="animate-logo-pulse h-24 w-24 object-contain drop-shadow-[0_0_40px_oklch(0.82_0.055_30/0.5)]"
+        />
+        <div className="flex items-baseline gap-0.5">
+          <span className="font-display text-2xl text-cream">NIA</span>
+          <span className="font-display text-2xl italic text-rose">.cl</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Index() {
   return (
     <div className="min-h-screen bg-background text-cream">
+      <LoadingScreen />
       <Nav />
       <main>
         <Hero />
