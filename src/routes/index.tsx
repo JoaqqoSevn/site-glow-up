@@ -180,9 +180,11 @@ function Hero() {
           </div>
 
           <div className="mt-14 flex items-center gap-4 border-t border-border pt-6">
-            <div className="grid h-11 w-11 place-items-center rounded-full bg-rose/15 font-display text-rose">
-              JM
-            </div>
+            <img
+              src={joaquinPhoto.url}
+              alt="Joaquín Molina"
+              className="h-11 w-11 rounded-full object-cover ring-1 ring-rose/40"
+            />
             <div>
               <div className="text-sm text-cream">Joaquín Molina</div>
               <div className="text-xs text-muted-foreground">
