@@ -586,9 +586,11 @@ function Why() {
           </SectionTitle>
           <div className="hairline rounded-3xl bg-surface/50 p-8">
             <div className="flex items-center gap-4">
-              <div className="grid h-14 w-14 place-items-center rounded-full bg-rose/20 font-display text-xl text-rose">
-                JM
-              </div>
+              <img
+                src={joaquinPhoto.url}
+                alt="Joaquín Molina Martínez"
+                className="h-14 w-14 rounded-full object-cover ring-1 ring-rose/40"
+              />
               <div>
                 <div className="text-cream">Joaquín Molina Martínez</div>
                 <div className="text-xs text-muted-foreground">
