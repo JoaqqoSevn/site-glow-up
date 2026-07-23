@@ -864,8 +864,68 @@ function FAQ() {
 
 /* ---------- contact ---------- */
 
+const BUDGETS = [
+  "Aún no lo sé",
+  "Hasta $150.000",
+  "$150.000 – $400.000",
+  "$400.000 – $800.000",
+  "Más de $800.000",
+] as const;
+
+type ContactFieldErrors = Partial<
+  Record<"name" | "biz" | "contact" | "budget" | "message", string>
+>;
+
 function Contact() {
-  const [state, setState] = useState<"idle" | "sending" | "ok">("idle");
+  const send = useServerFn(sendContact);
+  const [state, setState] = useState<"idle" | "sending" | "ok" | "error">(
+    "idle",
+  );
+  const [errors, setErrors] = useState<ContactFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [values, setValues] = useState({
+    name: "",
+    biz: "",
+    contact: "",
+    budget: BUDGETS[0] as (typeof BUDGETS)[number],
+    message: "",
+  });
+
+  const update =
+    <K extends keyof typeof values>(k: K) =>
+    (v: (typeof values)[K]) => {
+      setValues((prev) => ({ ...prev, [k]: v }));
+      if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
+    };
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const parsed = contactSchema.safeParse(values);
+    if (!parsed.success) {
+      const fieldErrors: ContactFieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof ContactFieldErrors | undefined;
+        if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
+      }
+      setErrors(fieldErrors);
+      return;
+    }
+    setState("sending");
+    try {
+      await send({ data: parsed.data });
+      setState("ok");
+    } catch (err) {
+      console.error(err);
+      setState("error");
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "No pudimos enviar tu solicitud. Escríbenos por WhatsApp.",
+      );
+    }
+  }
+
   return (
     <section id="contacto" className="bg-grain relative overflow-hidden py-32">
       <div className="mx-auto grid max-w-6xl gap-14 px-6 md:grid-cols-2 md:items-start">
@@ -891,9 +951,7 @@ function Contact() {
                 <span className="text-[10px] uppercase tracking-[0.2em] opacity-60">
                   WhatsApp
                 </span>
-                <span className="font-display text-2xl">
-                  +56 9 4554 2404
-                </span>
+                <span className="font-display text-2xl">+56 9 4554 2404</span>
               </span>
               <span>→</span>
             </a>
@@ -921,11 +979,8 @@ function Contact() {
         </div>
 
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setState("sending");
-            setTimeout(() => setState("ok"), 700);
-          }}
+          onSubmit={onSubmit}
+          noValidate
           className="hairline rounded-3xl bg-surface/60 p-8 backdrop-blur-xl"
         >
           <div className="text-[11px] uppercase tracking-[0.22em] text-rose">
@@ -944,21 +999,52 @@ function Contact() {
           ) : (
             <>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <Field label="Nombre" name="name" />
-                <Field label="Negocio" name="biz" />
+                <Field
+                  label="Nombre"
+                  name="name"
+                  value={values.name}
+                  onChange={update("name")}
+                  error={errors.name}
+                  maxLength={80}
+                  autoComplete="name"
+                />
+                <Field
+                  label="Negocio"
+                  name="biz"
+                  value={values.biz}
+                  onChange={update("biz")}
+                  error={errors.biz}
+                  maxLength={120}
+                  autoComplete="organization"
+                />
               </div>
-              <Field label="Correo o WhatsApp" name="contact" className="mt-4" />
+              <Field
+                label="Correo o WhatsApp"
+                name="contact"
+                value={values.contact}
+                onChange={update("contact")}
+                error={errors.contact}
+                maxLength={120}
+                className="mt-4"
+                autoComplete="email"
+              />
 
               <label className="mt-4 block">
                 <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                   Presupuesto
                 </span>
-                <select className="hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none">
-                  <option>Aún no lo sé</option>
-                  <option>Hasta $150.000</option>
-                  <option>$150.000 – $400.000</option>
-                  <option>$400.000 – $800.000</option>
-                  <option>Más de $800.000</option>
+                <select
+                  value={values.budget}
+                  onChange={(e) =>
+                    update("budget")(
+                      e.target.value as (typeof BUDGETS)[number],
+                    )
+                  }
+                  className="hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none"
+                >
+                  {BUDGETS.map((b) => (
+                    <option key={b}>{b}</option>
+                  ))}
                 </select>
               </label>
 
@@ -968,9 +1054,23 @@ function Contact() {
                 </span>
                 <textarea
                   rows={4}
-                  className="hairline mt-2 w-full resize-none rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none"
+                  value={values.message}
+                  onChange={(e) => update("message")(e.target.value)}
+                  maxLength={2000}
+                  className={`hairline mt-2 w-full resize-none rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none ${errors.message ? "border-rose" : ""}`}
                 />
+                {errors.message && (
+                  <span className="mt-1 block text-xs text-rose">
+                    {errors.message}
+                  </span>
+                )}
               </label>
+
+              {formError && (
+                <div className="mt-4 rounded-xl border border-rose/40 bg-rose/10 px-4 py-3 text-xs text-rose">
+                  {formError}
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -993,11 +1093,21 @@ function Contact() {
 function Field({
   label,
   name,
+  value,
+  onChange,
+  error,
   className = "",
+  maxLength,
+  autoComplete,
 }: {
   label: string;
   name: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
   className?: string;
+  maxLength?: number;
+  autoComplete?: string;
 }) {
   return (
     <label className={"block " + className}>
@@ -1006,11 +1116,20 @@ function Field({
       </span>
       <input
         name={name}
-        className="hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={maxLength}
+        autoComplete={autoComplete}
+        aria-invalid={!!error}
+        className={`hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none ${error ? "border-rose" : ""}`}
       />
+      {error && (
+        <span className="mt-1 block text-xs text-rose">{error}</span>
+      )}
     </label>
   );
 }
+
 
 /* ---------- footer ---------- */
 
