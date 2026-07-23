@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import {
   Accordion,
@@ -11,26 +12,37 @@ import niaLogo128 from "@/assets/nia-logo-128.webp.asset.json";
 import niaLogo256 from "@/assets/nia-logo-256.webp.asset.json";
 import niaLogo512 from "@/assets/nia-logo-512.webp.asset.json";
 import joaquinPhoto from "@/assets/joaquin.jpg.asset.json";
+import { contactSchema, sendContact } from "@/lib/contact.functions";
+
+const SITE_TITLE = "NIA.cl · Webs profesionales para PYMEs en Chile";
+const SITE_DESC =
+  "Páginas web rápidas, honestas y diseñadas para vender. Landing, corporativas y tiendas online con Webpay. Respaldo de Ingeniería Informática.";
+const OG_TITLE = "NIA.cl · Webs que venden, sin letra chica";
+const OG_DESC =
+  "Desarrollo web profesional en Santiago. Precios claros desde $120.000 CLP, entrega en 7 días, dominio 100% tuyo.";
+const OG_IMAGE = niaLogo512.url;
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "NIA.cl · Webs profesionales para PYMEs en Chile" },
-      {
-        name: "description",
-        content:
-          "Páginas web rápidas, honestas y diseñadas para vender. Landing, corporativas y tiendas online con Webpay. Respaldo de Ingeniería Informática.",
-      },
-      { property: "og:title", content: "NIA.cl · Webs que venden, sin letra chica" },
-      {
-        property: "og:description",
-        content:
-          "Desarrollo web profesional en Santiago. Precios claros desde $120.000 CLP, entrega en 7 días, dominio 100% tuyo.",
-      },
+      { title: SITE_TITLE },
+      { name: "description", content: SITE_DESC },
+      { name: "robots", content: "index, follow" },
+      { property: "og:title", content: OG_TITLE },
+      { property: "og:description", content: OG_DESC },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "NIA.cl" },
+      { property: "og:locale", content: "es_CL" },
+      { property: "og:url", content: "/" },
+      { property: "og:image", content: OG_IMAGE },
+      { property: "og:image:alt", content: "Logo NIA.cl" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: OG_TITLE },
+      { name: "twitter:description", content: OG_DESC },
+      { name: "twitter:image", content: OG_IMAGE },
     ],
     links: [
+      { rel: "canonical", href: "/" },
       {
         rel: "preload",
         as: "image",
