@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import {
   Accordion,
@@ -11,26 +12,37 @@ import niaLogo128 from "@/assets/nia-logo-128.webp.asset.json";
 import niaLogo256 from "@/assets/nia-logo-256.webp.asset.json";
 import niaLogo512 from "@/assets/nia-logo-512.webp.asset.json";
 import joaquinPhoto from "@/assets/joaquin.jpg.asset.json";
+import { contactSchema, sendContact } from "@/lib/contact.functions";
+
+const SITE_TITLE = "NIA.cl · Webs profesionales para PYMEs en Chile";
+const SITE_DESC =
+  "Páginas web rápidas, honestas y diseñadas para vender. Landing, corporativas y tiendas online con Webpay. Respaldo de Ingeniería Informática.";
+const OG_TITLE = "NIA.cl · Webs que venden, sin letra chica";
+const OG_DESC =
+  "Desarrollo web profesional en Santiago. Precios claros desde $120.000 CLP, entrega en 7 días, dominio 100% tuyo.";
+const OG_IMAGE = niaLogo512.url;
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "NIA.cl · Webs profesionales para PYMEs en Chile" },
-      {
-        name: "description",
-        content:
-          "Páginas web rápidas, honestas y diseñadas para vender. Landing, corporativas y tiendas online con Webpay. Respaldo de Ingeniería Informática.",
-      },
-      { property: "og:title", content: "NIA.cl · Webs que venden, sin letra chica" },
-      {
-        property: "og:description",
-        content:
-          "Desarrollo web profesional en Santiago. Precios claros desde $120.000 CLP, entrega en 7 días, dominio 100% tuyo.",
-      },
+      { title: SITE_TITLE },
+      { name: "description", content: SITE_DESC },
+      { name: "robots", content: "index, follow" },
+      { property: "og:title", content: OG_TITLE },
+      { property: "og:description", content: OG_DESC },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "NIA.cl" },
+      { property: "og:locale", content: "es_CL" },
+      { property: "og:url", content: "/" },
+      { property: "og:image", content: OG_IMAGE },
+      { property: "og:image:alt", content: "Logo NIA.cl" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: OG_TITLE },
+      { name: "twitter:description", content: OG_DESC },
+      { name: "twitter:image", content: OG_IMAGE },
     ],
     links: [
+      { rel: "canonical", href: "/" },
       {
         rel: "preload",
         as: "image",
@@ -89,7 +101,7 @@ function Nav() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 flex justify-center px-3 pt-3 sm:px-4 sm:pt-5">
       <nav className="hairline w-full max-w-6xl rounded-3xl bg-background/70 backdrop-blur-xl sm:rounded-full">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5 sm:px-5">
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 px-4 py-2.5 sm:px-5">
           <a href="#top" className="flex min-w-0 items-center gap-2">
             <img
               src={niaLogo128.url}
@@ -109,7 +121,7 @@ function Nav() {
               .cl
             </span>
           </a>
-          <ul className="hidden items-center gap-7 text-sm text-muted-foreground md:flex">
+          <ul className="hidden items-center justify-center gap-7 text-sm text-muted-foreground md:flex">
             {items.map(([label, href]) => (
               <li key={href}>
                 <a
@@ -121,7 +133,7 @@ function Nav() {
               </li>
             ))}
           </ul>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-end gap-2">
             <a
               href={WA}
               target="_blank"
@@ -852,8 +864,68 @@ function FAQ() {
 
 /* ---------- contact ---------- */
 
+const BUDGETS = [
+  "Aún no lo sé",
+  "Hasta $150.000",
+  "$150.000 – $400.000",
+  "$400.000 – $800.000",
+  "Más de $800.000",
+] as const;
+
+type ContactFieldErrors = Partial<
+  Record<"name" | "biz" | "contact" | "budget" | "message", string>
+>;
+
 function Contact() {
-  const [state, setState] = useState<"idle" | "sending" | "ok">("idle");
+  const send = useServerFn(sendContact);
+  const [state, setState] = useState<"idle" | "sending" | "ok" | "error">(
+    "idle",
+  );
+  const [errors, setErrors] = useState<ContactFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [values, setValues] = useState({
+    name: "",
+    biz: "",
+    contact: "",
+    budget: BUDGETS[0] as (typeof BUDGETS)[number],
+    message: "",
+  });
+
+  const update =
+    <K extends keyof typeof values>(k: K) =>
+    (v: (typeof values)[K]) => {
+      setValues((prev) => ({ ...prev, [k]: v }));
+      if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
+    };
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+    const parsed = contactSchema.safeParse(values);
+    if (!parsed.success) {
+      const fieldErrors: ContactFieldErrors = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof ContactFieldErrors | undefined;
+        if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
+      }
+      setErrors(fieldErrors);
+      return;
+    }
+    setState("sending");
+    try {
+      await send({ data: parsed.data });
+      setState("ok");
+    } catch (err) {
+      console.error(err);
+      setState("error");
+      setFormError(
+        err instanceof Error
+          ? err.message
+          : "No pudimos enviar tu solicitud. Escríbenos por WhatsApp.",
+      );
+    }
+  }
+
   return (
     <section id="contacto" className="bg-grain relative overflow-hidden py-32">
       <div className="mx-auto grid max-w-6xl gap-14 px-6 md:grid-cols-2 md:items-start">
@@ -879,9 +951,7 @@ function Contact() {
                 <span className="text-[10px] uppercase tracking-[0.2em] opacity-60">
                   WhatsApp
                 </span>
-                <span className="font-display text-2xl">
-                  +56 9 4554 2404
-                </span>
+                <span className="font-display text-2xl">+56 9 4554 2404</span>
               </span>
               <span>→</span>
             </a>
@@ -909,11 +979,8 @@ function Contact() {
         </div>
 
         <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setState("sending");
-            setTimeout(() => setState("ok"), 700);
-          }}
+          onSubmit={onSubmit}
+          noValidate
           className="hairline rounded-3xl bg-surface/60 p-8 backdrop-blur-xl"
         >
           <div className="text-[11px] uppercase tracking-[0.22em] text-rose">
@@ -932,21 +999,52 @@ function Contact() {
           ) : (
             <>
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <Field label="Nombre" name="name" />
-                <Field label="Negocio" name="biz" />
+                <Field
+                  label="Nombre"
+                  name="name"
+                  value={values.name}
+                  onChange={update("name")}
+                  error={errors.name}
+                  maxLength={80}
+                  autoComplete="name"
+                />
+                <Field
+                  label="Negocio"
+                  name="biz"
+                  value={values.biz}
+                  onChange={update("biz")}
+                  error={errors.biz}
+                  maxLength={120}
+                  autoComplete="organization"
+                />
               </div>
-              <Field label="Correo o WhatsApp" name="contact" className="mt-4" />
+              <Field
+                label="Correo o WhatsApp"
+                name="contact"
+                value={values.contact}
+                onChange={update("contact")}
+                error={errors.contact}
+                maxLength={120}
+                className="mt-4"
+                autoComplete="email"
+              />
 
               <label className="mt-4 block">
                 <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
                   Presupuesto
                 </span>
-                <select className="hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none">
-                  <option>Aún no lo sé</option>
-                  <option>Hasta $150.000</option>
-                  <option>$150.000 – $400.000</option>
-                  <option>$400.000 – $800.000</option>
-                  <option>Más de $800.000</option>
+                <select
+                  value={values.budget}
+                  onChange={(e) =>
+                    update("budget")(
+                      e.target.value as (typeof BUDGETS)[number],
+                    )
+                  }
+                  className="hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none"
+                >
+                  {BUDGETS.map((b) => (
+                    <option key={b}>{b}</option>
+                  ))}
                 </select>
               </label>
 
@@ -956,9 +1054,23 @@ function Contact() {
                 </span>
                 <textarea
                   rows={4}
-                  className="hairline mt-2 w-full resize-none rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none"
+                  value={values.message}
+                  onChange={(e) => update("message")(e.target.value)}
+                  maxLength={2000}
+                  className={`hairline mt-2 w-full resize-none rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none ${errors.message ? "border-rose" : ""}`}
                 />
+                {errors.message && (
+                  <span className="mt-1 block text-xs text-rose">
+                    {errors.message}
+                  </span>
+                )}
               </label>
+
+              {formError && (
+                <div className="mt-4 rounded-xl border border-rose/40 bg-rose/10 px-4 py-3 text-xs text-rose">
+                  {formError}
+                </div>
+              )}
 
               <button
                 type="submit"
@@ -981,11 +1093,21 @@ function Contact() {
 function Field({
   label,
   name,
+  value,
+  onChange,
+  error,
   className = "",
+  maxLength,
+  autoComplete,
 }: {
   label: string;
   name: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
   className?: string;
+  maxLength?: number;
+  autoComplete?: string;
 }) {
   return (
     <label className={"block " + className}>
@@ -994,11 +1116,20 @@ function Field({
       </span>
       <input
         name={name}
-        className="hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={maxLength}
+        autoComplete={autoComplete}
+        aria-invalid={!!error}
+        className={`hairline mt-2 w-full rounded-xl bg-background/60 px-4 py-3 text-sm text-cream focus:border-rose focus:outline-none ${error ? "border-rose" : ""}`}
       />
+      {error && (
+        <span className="mt-1 block text-xs text-rose">{error}</span>
+      )}
     </label>
   );
 }
+
 
 /* ---------- footer ---------- */
 
